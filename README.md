@@ -4,6 +4,8 @@ A complete, database-driven parking management web application built with **Flas
 
 **GitHub repository:** https://github.com/6382763323/smartpark-pro
 
+**Demo video:** [Watch / download](video/README.md) · [Direct MP4](https://github.com/6382763323/smartpark-pro/raw/main/video/SmartPark_Pro_Demo.mp4) · [Hackathon presentation](presentation/README.md)
+
 ---
 
 ## ✨ Features
