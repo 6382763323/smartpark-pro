@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Parking Receipt #{{ record.id }} | SmartPark Pro{% endblock %}
+{% block page_title %}Parking Receipt{% endblock %}
+{% block page_subtitle %}Completed transaction summary — receipt #{{ record.id }}{% endblock %}
+
+{% block content %}
+
+<div class="receipt-actions no-print">
+    <a href="{{ url_for('parking.parking_history') }}" class="btn-soft"><i class="fa-solid fa-arrow-left"></i> Back to History</a>
+    <button type="button" class="btn-gradient" id="printReceipt"><i class="fa-solid fa-print"></i> Print Receipt</button>
+</div>
+
+<section class="receipt-sheet">
+    <div class="receipt-header">
+        <div class="receipt-brand">
+            <div class="brand-mark"><i class="fa-solid fa-square-parking"></i></div>
+            <div><div class="brand-name">SmartPark <span>Pro</span></div><div class="brand-subtitle">Smart Parking Management System</div></div>
+        </div>
+        <div class="receipt-title"><h2>PARKING RECEIPT</h2><p>Receipt No. SP-{{ '%05d' % record.id }}</p></div>
+    </div>
+
+    <div class="receipt-status-row">
+        <span class="receipt-paid"><i class="fa-solid fa-circle-check"></i> Payment {{ record.payment_status }}</span>
+        <span class="receipt-date">Generated {{ exit_time }}</span>
+    </div>
+
+    <div class="receipt-section-title"><i class="fa-solid fa-car"></i> Vehicle &amp; Slot Information</div>
+    <div class="receipt-grid">
+        <div class="receipt-field"><span>Vehicle Number</span><strong class="plate-value">{{ record.vehicle_number }}</strong></div>
+        <div class="receipt-field"><span>Vehicle Type</span><strong><i class="fa-solid {{ 'fa-car-side' if record.vehicle_type == 'Car' else 'fa-motorcycle' }}"></i> {{ record.vehicle_type }}</strong></div>
+        <div class="receipt-field"><span>Slot Number</span><strong>{{ record.slot_number }}</strong></div>
+        <div class="receipt-field"><span>Duration</span><strong>{{ record.duration }}</strong></div>
+    </div>
+
+    <div class="receipt-section-title"><i class="fa-solid fa-clock"></i> Parking Timeline</div>
+    <div class="receipt-timeline">
+        <div class="timeline-item"><span class="timeline-dot dot-entry"></span><div><small>Entry Time</small><strong>{{ entry_time }}</strong></div></div>
+        <div class="timeline-line"></div>
+        <div class="timeline-item"><span class="timeline-dot dot-exit"></span><div><small>Exit Time</small><strong>{{ exit_time }}</strong></div></div>
+    </div>
+
+    <div class="receipt-total-box">
+        <div><span>Total Parking Fee</span><small>Charges calculated as per SmartPark Pro fee policy</small></div>
+        <strong>₹{{ record.parking_fee|int }}</strong>
+    </div>
+
+    <div class="receipt-footer">
+        <div class="receipt-thanks"><i class="fa-solid fa-heart"></i> Thank you for parking with SmartPark Pro</div>
+        <div class="receipt-fineprint">This is a computer-generated receipt and does not require a signature.<br>
+        Fee policy: ₹20 for the first hour, ₹10 per additional hour, maximum ₹100.</div>
+        <div class="receipt-barcode" aria-hidden="true">|||| |||| || | |||| ||| ||| ||</div>
+    </div>
+</section>
+
+{% endblock %}

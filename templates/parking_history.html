@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Parking History | SmartPark Pro{% endblock %}
+{% block page_title %}Parking History{% endblock %}
+{% block page_subtitle %}Search, filter and review every completed parking transaction{% endblock %}
+
+{% block content %}
+
+<section class="history-summary">
+    <div class="summary-tile summary-blue"><i class="fa-solid fa-receipt"></i><div><span>Total Completed Trips</span><strong id="tripCount">{{ summary.trips }}</strong></div></div>
+    <div class="summary-tile summary-green"><i class="fa-solid fa-indian-rupee-sign"></i><div><span>Total Revenue Collected</span><strong>₹{{ summary.revenue }}</strong></div></div>
+    <div class="summary-tile summary-purple"><i class="fa-solid fa-filter"></i><div><span>Showing Records</span><strong>{{ records|length }}</strong></div></div>
+</section>
+
+<section class="panel-card">
+    <div class="panel-header">
+        <div><h3 class="panel-title"><i class="fa-solid fa-clock-rotate-left"></i> Completed Transactions</h3>
+        <p class="panel-subtitle">All exits, charges and parking durations in one place</p></div>
+        <button type="button" class="btn-soft print-report" id="printReport"><i class="fa-solid fa-print"></i> Print Report</button>
+    </div>
+    <div class="panel-body">
+        <form method="get" action="{{ url_for('parking.parking_history') }}" class="filter-form" id="historyFilters">
+            <div class="filter-group filter-search">
+                <label for="vehicle">Vehicle Number</label>
+                <div class="input-with-icon"><i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="vehicle" name="vehicle" class="form-control" placeholder="Search vehicle number" value="{{ filters.vehicle }}"></div>
+            </div>
+            <div class="filter-group">
+                <label for="vehicle_type">Vehicle Type</label>
+                <select id="vehicle_type" name="vehicle_type" class="form-select">
+                    <option value="">All types</option>
+                    <option value="Car" {{ 'selected' if filters.vehicle_type == 'Car' else '' }}>Car</option>
+                    <option value="Bike" {{ 'selected' if filters.vehicle_type == 'Bike' else '' }}>Bike</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="date">Entry Date</label>
+                <input type="date" id="date" name="date" class="form-control" value="{{ filters.date }}">
+            </div>
+            <div class="filter-group">
+                <label for="sort">Sort By</label>
+                <select id="sort" name="sort" class="form-select">
+                    <option value="newest" {{ 'selected' if filters.sort == 'newest' else '' }}>Newest first</option>
+                    <option value="oldest" {{ 'selected' if filters.sort == 'oldest' else '' }}>Oldest first</option>
+                    <option value="amount_high" {{ 'selected' if filters.sort == 'amount_high' else '' }}>Highest charge</option>
+                    <option value="amount_low" {{ 'selected' if filters.sort == 'amount_low' else '' }}>Lowest charge</option>
+                    <option value="vehicle" {{ 'selected' if filters.sort == 'vehicle' else '' }}>Vehicle number</option>
+                </select>
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn-gradient btn-sm-filter"><i class="fa-solid fa-magnifying-glass"></i> Apply</button>
+                <a href="{{ url_for('parking.parking_history') }}" class="btn-soft btn-sm-filter"><i class="fa-solid fa-eraser"></i> Clear</a>
+            </div>
+        </form>
+    </div>
+    <div class="panel-body table-responsive p-0">
+        <table class="data-table" id="historyTable">
+            <thead><tr>
+                <th>Vehicle Number</th><th>Vehicle Type</th><th>Slot Number</th>
+                <th>Entry Time</th><th>Exit Time</th><th>Duration</th><th>Amount Charged</th><th>Receipt</th>
+            </tr></thead>
+            <tbody>
+                {% for record in records %}
+                <tr>
+                    <td><strong>{{ record.vehicle_number }}</strong></td>
+                    <td><span class="type-badge"><i class="fa-solid {{ 'fa-car-side' if record.vehicle_type == 'Car' else 'fa-motorcycle' }}"></i> {{ record.vehicle_type }}</span></td>
+                    <td><span class="slot-tag">{{ record.slot_number }}</span></td>
+                    <td>{{ format_datetime(record.entry_time) }}</td>
+                    <td>{{ format_datetime(record.exit_time) }}</td>
+                    <td><span class="duration-tag"><i class="fa-solid fa-stopwatch"></i> {{ record.duration }}</span></td>
+                    <td><strong class="amount-cell">₹{{ record.parking_fee|int }}</strong></td>
+                    <td><a href="{{ url_for('parking.receipt', record_id=record.id) }}" class="table-action"><i class="fa-solid fa-receipt"></i> View</a></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8"><div class="empty-state"><i class="fa-solid fa-clipboard-list"></i>
+                    No parking records found. Try changing your filters or process a vehicle exit first.</div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

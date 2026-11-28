@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Vehicle Entry | SmartPark Pro{% endblock %}
+{% block page_title %}Vehicle Entry{% endblock %}
+{% block page_subtitle %}Register an arrival and let SmartPark assign the best available space{% endblock %}
+
+{% block content %}
+
+<section class="form-layout">
+    <div class="panel-card form-panel">
+        <div class="panel-header">
+            <div><h3 class="panel-title"><i class="fa-solid fa-circle-arrow-down"></i> New Parking Entry</h3>
+            <p class="panel-subtitle">Fill in the vehicle details to allocate a slot automatically</p></div>
+            <span class="soft-badge badge-attendant"><i class="fa-solid fa-user-gear"></i> Attendant only</span>
+        </div>
+        <div class="panel-body">
+            <form method="post" action="{{ url_for('parking.vehicle_entry') }}" id="entryForm">
+                <div class="form-field">
+                    <label for="vehicleNumber">Vehicle Registration Number <span class="required">*</span></label>
+                    <div class="input-with-icon input-lg">
+                        <i class="fa-solid fa-id-card"></i>
+                        <input type="text" id="vehicleNumber" name="vehicle_number" class="form-control plate-input"
+                               placeholder="e.g. MH12AB1234" value="{{ form_data.vehicle_number|default('', true) }}"
+                               minlength="5" maxlength="20" autocomplete="off" required>
+                    </div>
+                    <small class="field-hint"><i class="fa-solid fa-circle-info"></i> Accepted format: two letters, state code, series and number. Spaces and hyphens are ignored.</small>
+                </div>
+
+                <div class="form-field">
+                    <label>Vehicle Type <span class="required">*</span></label>
+                    <div class="vehicle-type-options">
+                        <label class="vehicle-type-option">
+                            <input type="radio" name="vehicle_type" value="Car" {{ 'checked' if form_data.vehicle_type|default('') == 'Car' else '' }} required>
+                            <span class="option-content"><i class="fa-solid fa-car-side"></i><strong>Car</strong><small>Four wheeler bay</small></span>
+                        </label>
+                        <label class="vehicle-type-option">
+                            <input type="radio" name="vehicle_type" value="Bike" {{ 'checked' if form_data.vehicle_type|default('') == 'Bike' else '' }} required>
+                            <span class="option-content"><i class="fa-solid fa-motorcycle"></i><strong>Bike</strong><small>Two wheeler bay</small></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-field">
+                    <label>Entry Date &amp; Time</label>
+                    <div class="auto-time-box">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                        <div><strong>Generated automatically</strong><small>The server records the exact entry time when you submit — no manual input needed.</small></div>
+                        <span class="auto-badge">AUTO</span>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <a href="{{ url_for('parking.attendant_dashboard') }}" class="btn-soft"><i class="fa-solid fa-arrow-left"></i> Cancel</a>
+                    <button type="submit" class="btn-gradient"><i class="fa-solid fa-circle-check"></i> Confirm Vehicle Entry</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <aside class="form-side">
+        <div class="panel-card side-card">
+            <div class="panel-header"><div><h3 class="panel-title"><i class="fa-solid fa-wand-magic-sparkles"></i> Smart Allocation</h3>
+            <p class="panel-subtitle">How entry works</p></div></div>
+            <div class="panel-body">
+                <ol class="step-list">
+                    <li><span>1</span><div><strong>Validate plate</strong><small>Registration number is checked and normalised.</small></div></li>
+                    <li><span>2</span><div><strong>Duplicate check</strong><small>Already parked vehicles are rejected.</small></div></li>
+                    <li><span>3</span><div><strong>Find a free bay</strong><small>First available slot of the chosen type is reserved.</small></div></li>
+                    <li><span>4</span><div><strong>Start billing</strong><small>Entry time is stored and the slot turns red.</small></div></li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="panel-card side-card">
+            <div class="panel-header"><div><h3 class="panel-title"><i class="fa-solid fa-door-open"></i> Available Right Now</h3>
+            <p class="panel-subtitle">Live free slot numbers</p></div></div>
+            <div class="panel-body">
+                <div class="availability-line"><span><i class="fa-solid fa-car-side"></i> Car slots</span><strong>{{ car_free_slots|length }} free</strong></div>
+                <div class="free-chips">
+                    {% for slot in car_free_slots[:8] %}<span>{{ slot }}</span>{% endfor %}
+                    {% if not car_free_slots %}<em>No car slots available</em>{% endif %}
+                </div>
+                <div class="availability-line mt-3"><span><i class="fa-solid fa-motorcycle"></i> Bike slots</span><strong>{{ bike_free_slots|length }} free</strong></div>
+                <div class="free-chips">
+                    {% for slot in bike_free_slots[:8] %}<span>{{ slot }}</span>{% endfor %}
+                    {% if not bike_free_slots %}<em>No bike slots available</em>{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="side-note"><i class="fa-solid fa-shield-halved"></i> Every allocation runs inside a SQLite transaction, so two vehicles can never receive the same slot.</div>
+    </aside>
+</section>
+
+{% endblock %}

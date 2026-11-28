@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Parking Slots | SmartPark Pro{% endblock %}
+{% block page_title %}Parking Slots{% endblock %}
+{% block page_subtitle %}Live map and inventory of every parking space in the facility{% endblock %}
+
+{% block content %}
+
+<section class="slot-summary-row">
+    <div class="summary-tile summary-blue"><i class="fa-solid fa-square-parking"></i><div><span>Total Slots</span><strong data-stat="total_slots">{{ stats.total_slots }}</strong></div></div>
+    <div class="summary-tile summary-green"><i class="fa-solid fa-circle-check"></i><div><span>Available</span><strong data-stat="available_slots">{{ stats.available_slots }}</strong></div></div>
+    <div class="summary-tile summary-red"><i class="fa-solid fa-circle-xmark"></i><div><span>Occupied</span><strong data-stat="occupied_slots">{{ stats.occupied_slots }}</strong></div></div>
+    <div class="summary-tile summary-purple"><i class="fa-solid fa-car"></i><div><span>Car Slots</span><strong>{{ stats.car_total }}</strong></div></div>
+    <div class="summary-tile summary-orange"><i class="fa-solid fa-motorcycle"></i><div><span>Bike Slots</span><strong>{{ stats.bike_total }}</strong></div></div>
+</section>
+
+<section class="panel-card">
+    <div class="panel-header slot-panel-header">
+        <div><h3 class="panel-title"><i class="fa-solid fa-grid-2"></i> Visual Parking Map</h3>
+        <p class="panel-subtitle">Click any slot to view its live details</p></div>
+        <div class="slot-toolbar">
+            <div class="filter-chips" id="slotFilters">
+                <button type="button" class="filter-chip active" data-filter="all">All</button>
+                <button type="button" class="filter-chip" data-filter="Free">Free</button>
+                <button type="button" class="filter-chip" data-filter="Occupied">Occupied</button>
+                <button type="button" class="filter-chip" data-filter="Car">Cars</button>
+                <button type="button" class="filter-chip" data-filter="Bike">Bikes</button>
+            </div>
+            <button type="button" class="icon-button refresh-button" id="refreshSlots" title="Refresh slots"><i class="fa-solid fa-rotate-right"></i></button>
+        </div>
+    </div>
+    <div class="panel-body">
+        <div class="slot-zone-title"><i class="fa-solid fa-car-side"></i> Car Zone <span>{{ stats.car_total }} spaces</span></div>
+        <div class="slot-grid" id="slotGrid">
+            {% for slot in slots if slot.vehicle_type == 'Car' %}
+            <button type="button" class="slot-card {{ 'occupied' if slot.status == 'Occupied' else 'free' }}"
+                    data-slot="{{ slot.slot_number }}" data-type="{{ slot.vehicle_type }}"
+                    data-status="{{ slot.status }}" data-vehicle="{{ slot.vehicle_number or '—' }}"
+                    data-bs-toggle="modal" data-bs-target="#slotModal">
+                <span class="slot-card-top"><span class="slot-number">{{ slot.slot_number }}</span>
+                    <i class="fa-solid {{ 'fa-car-side' if slot.vehicle_type == 'Car' else 'fa-motorcycle' }}"></i></span>
+                <span class="slot-card-icon"><i class="fa-solid {{ 'fa-lock' if slot.status == 'Occupied' else 'fa-check' }}"></i></span>
+                <span class="slot-card-status">{{ slot.status }}</span>
+                <span class="slot-card-plate">{{ slot.vehicle_number if slot.vehicle_number else 'Available' }}</span>
+            </button>
+            {% endfor %}
+        </div>
+
+        <div class="slot-zone-title mt-4"><i class="fa-solid fa-motorcycle"></i> Bike Zone <span>{{ stats.bike_total }} spaces</span></div>
+        <div class="slot-grid" id="bikeGrid">
+            {% for slot in slots if slot.vehicle_type == 'Bike' %}
+            <button type="button" class="slot-card {{ 'occupied' if slot.status == 'Occupied' else 'free' }}"
+                    data-slot="{{ slot.slot_number }}" data-type="{{ slot.vehicle_type }}"
+                    data-status="{{ slot.status }}" data-vehicle="{{ slot.vehicle_number or '—' }}"
+                    data-bs-toggle="modal" data-bs-target="#slotModal">
+                <span class="slot-card-top"><span class="slot-number">{{ slot.slot_number }}</span>
+                    <i class="fa-solid {{ 'fa-car-side' if slot.vehicle_type == 'Car' else 'fa-motorcycle' }}"></i></span>
+                <span class="slot-card-icon"><i class="fa-solid {{ 'fa-lock' if slot.status == 'Occupied' else 'fa-check' }}"></i></span>
+                <span class="slot-card-status">{{ slot.status }}</span>
+                <span class="slot-card-plate">{{ slot.vehicle_number if slot.vehicle_number else 'Available' }}</span>
+            </button>
+            {% endfor %}
+        </div>
+
+        <div class="map-legend">
+            <span><i class="legend-dot dot-green"></i> Free space</span>
+            <span><i class="legend-dot dot-red"></i> Occupied space</span>
+            {% if session.get('role') == 'attendant' %}
+            <a href="{{ url_for('parking.vehicle_entry') }}" class="panel-link">Register an entry <i class="fa-solid fa-arrow-right"></i></a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<section class="panel-card">
+    <div class="panel-header"><div>
+        <h3 class="panel-title"><i class="fa-solid fa-table-list"></i> Slot Details Table</h3>
+        <p class="panel-subtitle">Complete slot inventory with current occupancy</p>
+    </div></div>
+    <div class="panel-body table-responsive p-0">
+        <table class="data-table" id="slotsTable">
+            <thead><tr><th>Slot Number</th><th>Vehicle Type</th><th>Status</th><th>Vehicle Number</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for slot in slots %}
+                <tr data-type="{{ slot.vehicle_type }}" data-status="{{ slot.status }}">
+                    <td><span class="slot-tag strong">{{ slot.slot_number }}</span></td>
+                    <td><span class="type-badge"><i class="fa-solid {{ 'fa-car-side' if slot.vehicle_type == 'Car' else 'fa-motorcycle' }}"></i> {{ slot.vehicle_type }}</span></td>
+                    <td><span class="status-badge {{ 'badge-occupied' if slot.status == 'Occupied' else 'badge-free' }}"><i class="fa-solid {{ 'fa-circle-xmark' if slot.status == 'Occupied' else 'fa-circle-check' }}"></i> {{ slot.status }}</span></td>
+                    <td>{% if slot.vehicle_number %}<strong>{{ slot.vehicle_number }}</strong>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                    <td><button type="button" class="table-action" data-slot="{{ slot.slot_number }}" data-type="{{ slot.vehicle_type }}" data-status="{{ slot.status }}" data-vehicle="{{ slot.vehicle_number or '—' }}" data-bs-toggle="modal" data-bs-target="#slotModal"><i class="fa-solid fa-eye"></i> Details</button></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Slot details modal -->
+<div class="modal fade" id="slotModal" tabindex="-1" aria-labelledby="slotModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content app-modal">
+            <div class="modal-header">
+                <h5 class="modal-title" id="slotModalLabel"><i class="fa-solid fa-square-parking"></i> Slot Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-slot-hero" id="modalSlotNumber">—</div>
+                <div class="modal-detail-row"><span>Vehicle type</span><strong id="modalSlotType">—</strong></div>
+                <div class="modal-detail-row"><span>Current status</span><strong id="modalSlotStatus">—</strong></div>
+                <div class="modal-detail-row"><span>Vehicle number</span><strong id="modalSlotVehicle">—</strong></div>
+                <div class="modal-note" id="modalSlotNote"></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn-gradient" data-bs-dismiss="modal">Close</button></div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

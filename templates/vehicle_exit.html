@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Vehicle Exit | SmartPark Pro{% endblock %}
+{% block page_title %}Vehicle Exit{% endblock %}
+{% block page_subtitle %}Process a departure and generate the parking bill automatically{% endblock %}
+
+{% block content %}
+
+<section class="form-layout">
+    <div class="panel-card form-panel">
+        <div class="panel-header">
+            <div><h3 class="panel-title"><i class="fa-solid fa-circle-arrow-up"></i> Process Vehicle Exit</h3>
+            <p class="panel-subtitle">Duration and charges are calculated instantly from the saved entry time</p></div>
+            <span class="soft-badge badge-attendant"><i class="fa-solid fa-user-gear"></i> Attendant only</span>
+        </div>
+        <div class="panel-body">
+            <form method="post" action="{{ url_for('parking.vehicle_exit') }}" id="exitForm">
+                <div class="form-field">
+                    <label for="exitVehicle">Vehicle Registration Number <span class="required">*</span></label>
+                    <div class="input-with-icon input-lg">
+                        <i class="fa-solid fa-id-card"></i>
+                        <input type="text" id="exitVehicle" name="vehicle_number" class="form-control plate-input" list="activeVehicles"
+                               placeholder="e.g. MH12AB1234" value="{{ form_data.vehicle_number|default('', true) }}"
+                               minlength="5" maxlength="20" autocomplete="off" required>
+                    </div>
+                    <datalist id="activeVehicles">
+                        {% for vehicle in active_vehicles %}<option value="{{ vehicle.vehicle_number }}">{{ vehicle.slot_number }} · {{ vehicle.vehicle_type }}</option>{% endfor %}
+                    </datalist>
+                    <small class="field-hint"><i class="fa-solid fa-circle-info"></i> Only vehicles with an active parking session can exit.</small>
+                </div>
+
+                <div class="form-field">
+                    <label for="exitTime">Exit Date &amp; Time <span class="required">*</span></label>
+                    <div class="input-with-icon input-lg">
+                        <i class="fa-solid fa-calendar-day"></i>
+                        <input type="datetime-local" id="exitTime" name="exit_time" class="form-control"
+                               value="{{ form_data.exit_time|default(default_exit_time, true) }}" required>
+                    </div>
+                    <small class="field-hint"><i class="fa-solid fa-circle-info"></i> Defaults to the current time. Adjust it for back-dated billing tests.</small>
+                </div>
+
+                <div class="fee-rule-box">
+                    <div class="fee-rule-title"><i class="fa-solid fa-calculator"></i> Billing rules</div>
+                    <div class="fee-rule-grid">
+                        <div><strong>First hour</strong><span>₹20</span></div>
+                        <div><strong>Each extra hour</strong><span>₹10</span></div>
+                        <div><strong>Part of an hour</strong><span>Full hour</span></div>
+                        <div><strong>Maximum charge</strong><span>₹100</span></div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <a href="{{ url_for('parking.attendant_dashboard') }}" class="btn-soft"><i class="fa-solid fa-arrow-left"></i> Cancel</a>
+                    <button type="submit" class="btn-gradient btn-gradient-danger"><i class="fa-solid fa-receipt"></i> Calculate &amp; Process Exit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <aside class="form-side">
+        <div class="panel-card side-card">
+            <div class="panel-header"><div><h3 class="panel-title"><i class="fa-solid fa-car-side"></i> Active Vehicles</h3>
+            <p class="panel-subtitle">Click a row to fill the exit form</p></div>
+            <span class="soft-badge">{{ active_vehicles|length }} parked</span></div>
+            <div class="panel-body p-0 table-responsive">
+                <table class="data-table compact-table active-vehicle-table">
+                    <thead><tr><th>Vehicle</th><th>Slot</th><th>Duration</th><th></th></tr></thead>
+                    <tbody>
+                        {% for vehicle in active_vehicles %}
+                        <tr>
+                            <td><strong>{{ vehicle.vehicle_number }}</strong><small class="table-sub">{{ vehicle.vehicle_type }}</small></td>
+                            <td><span class="slot-tag">{{ vehicle.slot_number }}</span></td>
+                            <td>{{ vehicle.current_duration }}</td>
+                            <td><button type="button" class="table-action" data-plate="{{ vehicle.vehicle_number }}"><i class="fa-solid fa-arrow-right"></i></button></td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4"><div class="empty-state"><i class="fa-solid fa-parking"></i> No vehicles currently parked</div></td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="side-note side-note-green"><i class="fa-solid fa-circle-check"></i> On exit, the slot is released instantly, the bill is saved to history and a printable receipt is generated.</div>
+    </aside>
+</section>
+
+{% endblock %}

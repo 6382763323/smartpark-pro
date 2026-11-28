@@ -1,0 +1,15 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# Local database (created automatically on first run)
+database/*.db
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
